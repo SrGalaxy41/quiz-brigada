@@ -10,7 +10,7 @@
         :root {
             --brigade-red: #e53e3e;
             --brigade-dark-red: #c53030;
-            --bg-color: #1a202c; /* Fundo mais escuro para focar a atenção */
+            --bg-color: #1a202c;
             --card-bg: #ffffff;
             --text-main: #2d3748;
             --text-light: #718096;
@@ -90,13 +90,12 @@
         }
         .btn:hover { border-color: var(--selected-border); }
         
-        /* Estilo Selecionado (Respostas Cegas) */
         .selected {
             background: var(--selected-bg); border-color: var(--selected-border); color: var(--selected-text);
             box-shadow: 0 4px 6px rgba(49, 130, 206, 0.2); transform: scale(1.02);
         }
 
-        .controls { display: flex; justify-content: flex-end; margin-top: 30px; }
+        .controls { display: flex; justify-content: flex-end; margin-top: 30px; gap: 10px; }
         
         .action-btn {
             background: var(--brigade-red); color: white; border: none; padding: 14px 28px;
@@ -110,9 +109,31 @@
 
         .hide { display: none !important; }
 
-        #score-container { text-align: center; padding: 20px 0; }
+        #score-container, #feedback-container { text-align: center; padding: 20px 0; }
         .score-icon { font-size: 5em; margin-bottom: 10px; }
         .score-highlight { color: var(--brigade-red); font-weight: 800; font-size: 1.5em; }
+
+        /* Gabarito */
+        .feedback-list {
+            max-height: 50vh; overflow-y: auto; text-align: left; margin: 20px 0; padding-right: 10px;
+        }
+        /* Custom Scrollbar para o gabarito */
+        .feedback-list::-webkit-scrollbar { width: 8px; }
+        .feedback-list::-webkit-scrollbar-track { background: #edf2f7; border-radius: 4px; }
+        .feedback-list::-webkit-scrollbar-thumb { background: #cbd5e0; border-radius: 4px; }
+        .feedback-list::-webkit-scrollbar-thumb:hover { background: #a0aec0; }
+
+        .feedback-item {
+            background: #f7fafc; border-left: 5px solid #cbd5e0; padding: 15px; margin-bottom: 15px; border-radius: 0 8px 8px 0;
+        }
+        .feedback-item.correct { border-left-color: var(--timer-green); }
+        .feedback-item.wrong { border-left-color: var(--brigade-red); }
+        
+        .feedback-q-title { font-weight: 800; font-size: 1.05em; margin-bottom: 5px; color: var(--text-main); }
+        .feedback-status { font-weight: 800; font-size: 0.9em; margin-bottom: 10px; display: inline-block; }
+        .feedback-details { font-size: 0.9em; color: var(--text-light); margin-top: 5px; line-height: 1.4; }
+        .feedback-correct-answer { color: var(--timer-green); font-weight: 600; }
+        .feedback-wrong-answer { color: var(--brigade-red); font-weight: 600; text-decoration: line-through; }
     </style>
 </head>
 <body>
@@ -159,15 +180,28 @@
         <div class="score-icon" id="final-emoji">🏆</div>
         <h3>Simulado Concluído!</h3>
         <p>Seu resultado sob pressão:<br><span class="score-highlight" id="score"></span> de <span class="score-highlight" id="total-questions"></span> acertos.</p>
-        <div class="controls" style="justify-content: center; gap: 15px; flex-wrap: wrap;">
-            <button class="action-btn btn-secondary" onclick="returnToMenu()">🏠 Voltar ao Menu</button>
-            <button class="action-btn" id="restart-btn">🔄 Tentar Novamente</button>
+        <div class="controls" style="justify-content: center; flex-wrap: wrap;">
+            <button class="action-btn btn-secondary" onclick="returnToMenu()">🏠 Menu Inicial</button>
+            <button class="action-btn btn-secondary" id="restart-btn" style="background: #3182ce;">🔄 Refazer</button>
+            <button class="action-btn" onclick="showFeedback()">📄 Ver Gabarito</button>
+        </div>
+    </div>
+
+    <div id="feedback-container" class="hide">
+        <h3 style="color: var(--brigade-red); margin-top: 0;">Gabarito Oficial</h3>
+        <p style="color: var(--text-light); font-size: 0.9em;">Revisão das suas respostas</p>
+        
+        <div class="feedback-list" id="feedback-list">
+            </div>
+
+        <div class="controls" style="justify-content: center;">
+            <button class="action-btn btn-secondary" onclick="hideFeedback()">⬅️ Voltar ao Resultado</button>
         </div>
     </div>
 </div>
 
 <script>
-    // Banco de Dados com Novas Questões de Múltipla Escolha (Checkbox)
+    // Banco de Dados das Questões
     const quizData = {
         primeirosSocorros: [
             { type: "multiple", emoji: "🩸", question: "Quais dos itens abaixo FAZEM PARTE da avaliação primária (XABCDE)?", answers: [{ text: "Controle de Hemorragias (X)", correct: true }, { text: "Controle de Glicemia (G)", correct: false }, { text: "Vias Aéreas e Cervical (A)", correct: true }, { text: "Verificar Temperatura do corpo (T)", correct: false }, { text: "Circulação e Perfusão (C)", correct: true }] },
@@ -225,15 +259,17 @@
     let currentCategoryName = "";
     let currentQuestionIndex = 0;
     let score = 0;
+    let userHistory = []; // Armazena as respostas para o gabarito
     
     // Timer Variables
     let timerInterval;
-    const maxTime = 20; // 20 segundos por questão
+    const maxTime = 20;
     let currentTime = maxTime;
 
     const menuContainer = document.getElementById('menu-container');
     const questionContainerElement = document.getElementById('question-container');
     const scoreContainer = document.getElementById('score-container');
+    const feedbackContainer = document.getElementById('feedback-container');
     const backButton = document.getElementById('back-to-menu-btn');
     
     const questionElement = document.getElementById('question');
@@ -249,7 +285,7 @@
     const finalEmoji = document.getElementById('final-emoji');
     const restartBtn = document.getElementById('restart-btn');
 
-    // Funções Auxiliares: Embaralhar Arrays (Randomização)
+    // Funções Auxiliares: Embaralhar
     function shuffleArray(array) {
         let newArray = [...array];
         for (let i = newArray.length - 1; i > 0; i--) {
@@ -263,25 +299,26 @@
     function startModule(categoryKey, categoryName) {
         currentCategoryKey = categoryKey;
         currentCategoryName = categoryName;
-        
-        // Embaralha as perguntas do módulo
         currentQuestions = shuffleArray(quizData[categoryKey]);
         
         document.getElementById('module-subtitle').innerText = `Módulo: ${categoryName}`;
         
         menuContainer.classList.add('hide');
         scoreContainer.classList.add('hide');
+        feedbackContainer.classList.add('hide');
         questionContainerElement.classList.remove('hide');
         backButton.classList.remove('hide');
         
         currentQuestionIndex = 0;
         score = 0;
+        userHistory = []; // Zera o histórico
         setNextQuestion();
     }
 
     function returnToMenu() {
         clearInterval(timerInterval);
         scoreContainer.classList.add('hide');
+        feedbackContainer.classList.add('hide');
         questionContainerElement.classList.add('hide');
         backButton.classList.add('hide');
         menuContainer.classList.remove('hide');
@@ -303,7 +340,7 @@
     function startTimer() {
         currentTime = maxTime;
         timerFill.style.width = '100%';
-        timerFill.style.backgroundColor = '#38a169'; // verde
+        timerFill.style.backgroundColor = '#38a169'; 
         
         clearInterval(timerInterval);
         timerInterval = setInterval(() => {
@@ -312,12 +349,12 @@
             timerFill.style.width = `${percentage}%`;
             
             if (currentTime <= 5) {
-                timerFill.style.backgroundColor = '#e53e3e'; // Vermelho no final
+                timerFill.style.backgroundColor = '#e53e3e';
             }
             
             if (currentTime <= 0) {
                 clearInterval(timerInterval);
-                evaluateAndNext(); // Zerou = Errou. Avança direto.
+                evaluateAndNext(); 
             }
         }, 100);
     }
@@ -326,14 +363,12 @@
         emojiElement.innerText = question.emoji;
         questionElement.innerText = question.question;
         
-        // Exibe dica se for múltipla escolha
         if (question.type === "multiple") {
             questionHint.classList.remove('hide');
         } else {
             questionHint.classList.add('hide');
         }
 
-        // Embaralha as respostas
         const shuffledAnswers = shuffleArray(question.answers);
 
         shuffledAnswers.forEach(answer => {
@@ -353,17 +388,14 @@
         }
     }
 
-    // Lógica de Seleção (Cega)
     function selectAnswer(selectedButton, type) {
         if (type === "single") {
             Array.from(answerButtonsElement.children).forEach(b => b.classList.remove('selected'));
             selectedButton.classList.add('selected');
         } else {
-            // Múltipla escolha: Toggle
             selectedButton.classList.toggle('selected');
         }
         
-        // Habilita o botão Confirmar apenas se algo estiver selecionado
         const hasSelection = Array.from(answerButtonsElement.children).some(b => b.classList.contains('selected'));
         confirmBtn.disabled = !hasSelection;
     }
@@ -373,10 +405,11 @@
         evaluateAndNext();
     });
 
-    // Avaliação (Sem mostrar na hora)
+    // Avaliação e Gravação no Histórico
     function evaluateAndNext() {
         const question = currentQuestions[currentQuestionIndex];
         const selectedButtons = Array.from(answerButtonsElement.children).filter(b => b.classList.contains('selected'));
+        const selectedTexts = selectedButtons.map(b => b.innerText);
         
         let isCorrect = false;
 
@@ -385,7 +418,6 @@
                 isCorrect = true;
             }
         } else {
-            // Múltipla Escolha: Checar se marcou TODAS as certas e NENHUMA errada
             const totalCorrectInQuestion = question.answers.filter(a => a.correct).length;
             let correctSelected = 0;
             let wrongSelected = 0;
@@ -402,7 +434,15 @@
 
         if (isCorrect) score++;
 
-        // Avança imediatamente
+        // Grava no histórico para o gabarito
+        userHistory.push({
+            question: question.question,
+            correctAnswers: question.answers.filter(a => a.correct).map(a => a.text),
+            userAnswers: selectedTexts,
+            isCorrect: isCorrect,
+            timedOut: selectedTexts.length === 0
+        });
+
         currentQuestionIndex++;
         if (currentQuestionIndex < currentQuestions.length) {
             setNextQuestion();
@@ -426,6 +466,43 @@
         } else {
             finalEmoji.innerText = "🚨"; 
         }
+    }
+
+    // Funcionalidade do Gabarito
+    function showFeedback() {
+        scoreContainer.classList.add('hide');
+        feedbackContainer.classList.remove('hide');
+        
+        const list = document.getElementById('feedback-list');
+        list.innerHTML = ''; // Limpa lista anterior
+
+        userHistory.forEach((item, index) => {
+            const div = document.createElement('div');
+            div.className = `feedback-item ${item.isCorrect ? 'correct' : 'wrong'}`;
+            
+            // Título e Status
+            let html = `<div class="feedback-q-title">${index + 1}. ${item.question}</div>`;
+            html += `<span class="feedback-status" style="color: ${item.isCorrect ? 'var(--timer-green)' : 'var(--brigade-red)'};">
+                        ${item.isCorrect ? '✅ Resposta Exata' : (item.timedOut ? '⏱️ Tempo Esgotado' : '❌ Resposta Incorreta')}
+                     </span>`;
+            
+            // Detalhes (Mostra a correta e o que o usuário marcou se ele errou)
+            html += `<div class="feedback-details">`;
+            if (!item.isCorrect) {
+                const userResp = item.timedOut ? "Nenhuma resposta" : item.userAnswers.join(" | ");
+                html += `Você marcou: <span class="feedback-wrong-answer">${userResp}</span><br><br>`;
+            }
+            html += `Resposta(s) Correta(s): <span class="feedback-correct-answer">${item.correctAnswers.join(" | ")}</span>`;
+            html += `</div>`;
+            
+            div.innerHTML = html;
+            list.appendChild(div);
+        });
+    }
+
+    function hideFeedback() {
+        feedbackContainer.classList.add('hide');
+        scoreContainer.classList.remove('hide');
     }
 </script>
 
