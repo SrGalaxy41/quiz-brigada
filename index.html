@@ -3,31 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>App Brigada de Emergência</title>
+    <title>App Brigada de Emergência PRO</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
 
         :root {
             --brigade-red: #e53e3e;
             --brigade-dark-red: #c53030;
-            --bg-color: #f0f4f8;
+            --bg-color: #1a202c; /* Fundo mais escuro para focar a atenção */
             --card-bg: #ffffff;
             --text-main: #2d3748;
             --text-light: #718096;
-            --success-bg: #c6f6d5;
-            --success-border: #38a169;
-            --success-text: #22543d;
-            --error-bg: #fed7d7;
-            --error-border: #e53e3e;
-            --error-text: #742a2a;
+            --timer-green: #38a169;
             --menu-hover: #edf2f7;
+            --selected-bg: #ebf4ff;
+            --selected-border: #3182ce;
+            --selected-text: #2b6cb0;
         }
 
         body {
             font-family: 'Inter', sans-serif;
             background-color: var(--bg-color);
-            background-image: radial-gradient(#cbd5e0 1px, transparent 1px);
-            background-size: 20px 20px;
             color: var(--text-main);
             display: flex;
             justify-content: center;
@@ -41,7 +37,7 @@
         .app-container {
             background: var(--card-bg);
             border-radius: 16px;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
             width: 100%;
             max-width: 650px;
             padding: 40px;
@@ -50,415 +46,248 @@
             border-top: 8px solid var(--brigade-red);
         }
 
-        .header {
-            text-align: center;
-            margin-bottom: 20px;
-        }
+        .header { text-align: center; margin-bottom: 20px; }
+        .header h2 { color: var(--brigade-red); margin: 0 0 5px 0; font-weight: 800; font-size: 1.8em; }
+        .header-subtitle { color: var(--text-light); font-size: 1em; margin-bottom: 15px; font-weight: 600; }
 
-        .header h2 {
-            color: var(--brigade-red);
-            margin: 0 0 5px 0;
-            font-weight: 800;
-            font-size: 1.8em;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-        }
-
-        .header-subtitle {
-            color: var(--text-light);
-            font-size: 1em;
-            margin-bottom: 15px;
-            font-weight: 600;
-        }
-
-        /* Botão Voltar (Novo) */
         .btn-back {
-            background: transparent;
-            color: var(--text-light);
-            border: 1px solid #e2e8f0;
-            padding: 8px 16px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 0.85em;
-            font-weight: 600;
-            margin-bottom: 20px;
-            transition: all 0.2s;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
+            background: transparent; border: 1px solid #e2e8f0; color: var(--text-light);
+            padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 0.85em;
+            font-weight: 600; margin-bottom: 20px; transition: all 0.2s;
         }
+        .btn-back:hover { background: #e2e8f0; color: var(--text-main); }
 
-        .btn-back:hover {
-            background: #e2e8f0;
-            color: var(--text-main);
-        }
-
-        /* Menu de Módulos */
-        .menu-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-            margin-top: 20px;
-        }
-
-        @media (max-width: 500px) {
-            .menu-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
+        /* Menu */
+        .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+        @media (max-width: 500px) { .menu-grid { grid-template-columns: 1fr; } }
         .module-card {
-            background: #f7fafc;
-            border: 2px solid #e2e8f0;
-            border-radius: 12px;
-            padding: 25px 15px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 10px;
+            background: #f7fafc; border: 2px solid #e2e8f0; border-radius: 12px; padding: 25px 15px;
+            text-align: center; cursor: pointer; transition: all 0.2s ease;
         }
+        .module-card:hover { border-color: var(--brigade-red); background: #fff5f5; transform: translateY(-5px); }
+        .module-icon { font-size: 3em; margin-bottom: 10px; }
+        .module-title { font-weight: 800; font-size: 1.1em; }
 
-        .module-card:hover {
-            border-color: var(--brigade-red);
-            background: #fff5f5;
-            transform: translateY(-5px);
-            box-shadow: 0 10px 15px -3px rgba(229, 62, 62, 0.1);
+        /* Cronômetro e Progresso */
+        .timer-bar-container {
+            width: 100%; height: 12px; background-color: #e2e8f0; border-radius: 6px; margin-bottom: 25px; overflow: hidden;
         }
-
-        .module-icon {
-            font-size: 3em;
+        .timer-bar-fill {
+            height: 100%; width: 100%; background-color: var(--timer-green); transition: width 0.1s linear, background-color 0.3s;
         }
+        .progress-text { text-align: center; font-size: 0.9em; color: var(--text-light); font-weight: 600; margin-bottom: 10px; }
 
-        .module-title {
-            font-weight: 800;
-            font-size: 1.1em;
-            color: var(--text-main);
-        }
+        .emoji-container { font-size: 4em; text-align: center; margin-bottom: 15px; }
+        
+        .question-text { font-size: 1.25em; font-weight: 600; margin-bottom: 5px; line-height: 1.4; text-align: center; }
+        .question-hint { font-size: 0.9em; color: var(--brigade-red); text-align: center; margin-bottom: 25px; font-weight: 600; }
 
-        /* Barra de Progresso */
-        .progress-bar-container {
-            width: 100%;
-            height: 8px;
-            background-color: #e2e8f0;
-            border-radius: 4px;
-            margin-bottom: 30px;
-            overflow: hidden;
-        }
-
-        .progress-bar-fill {
-            height: 100%;
-            background-color: var(--brigade-red);
-            width: 0%;
-            transition: width 0.4s ease;
-        }
-
-        .emoji-container {
-            font-size: 4em;
-            text-align: center;
-            margin-bottom: 15px;
-            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-
-        @keyframes popIn {
-            0% { transform: scale(0.5); opacity: 0; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-
-        .question-text {
-            font-size: 1.2em;
-            font-weight: 600;
-            margin-bottom: 25px;
-            line-height: 1.4;
-            text-align: center;
-        }
-
+        /* Botões de Resposta */
         .btn {
-            display: block;
-            width: 100%;
-            padding: 14px;
-            margin: 10px 0;
-            background: #f7fafc;
-            color: var(--text-main);
-            border: 2px solid #e2e8f0;
-            border-radius: 10px;
-            cursor: pointer;
-            font-size: 1em;
-            font-family: inherit;
-            font-weight: 600;
-            text-align: left;
-            transition: all 0.2s ease-in-out;
+            display: flex; align-items: center; width: 100%; padding: 16px; margin: 10px 0;
+            background: #f7fafc; color: var(--text-main); border: 2px solid #e2e8f0;
+            border-radius: 10px; cursor: pointer; font-size: 1em; font-weight: 600; text-align: left; transition: all 0.2s;
+        }
+        .btn:hover { border-color: var(--selected-border); }
+        
+        /* Estilo Selecionado (Respostas Cegas) */
+        .selected {
+            background: var(--selected-bg); border-color: var(--selected-border); color: var(--selected-text);
+            box-shadow: 0 4px 6px rgba(49, 130, 206, 0.2); transform: scale(1.02);
         }
 
-        .btn:hover:not(:disabled) {
-            border-color: var(--brigade-red);
-            background: #fff5f5;
-            color: var(--brigade-dark-red);
-            transform: translateX(5px);
-        }
-
-        .btn:disabled {
-            cursor: not-allowed;
-            opacity: 0.9;
-        }
-
-        .correct {
-            background: var(--success-bg) !important;
-            border-color: var(--success-border) !important;
-            color: var(--success-text) !important;
-        }
-
-        .wrong {
-            background: var(--error-bg) !important;
-            border-color: var(--error-border) !important;
-            color: var(--error-text) !important;
-        }
-
-        .controls {
-            display: flex;
-            justify-content: space-between;
-            margin-top: 30px;
-        }
-
+        .controls { display: flex; justify-content: flex-end; margin-top: 30px; }
+        
         .action-btn {
-            background: var(--brigade-red);
-            color: white;
-            border: none;
-            padding: 12px 24px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 1em;
-            font-weight: 600;
-            transition: background 0.2s;
-            box-shadow: 0 4px 6px rgba(229, 62, 62, 0.3);
+            background: var(--brigade-red); color: white; border: none; padding: 14px 28px;
+            border-radius: 8px; cursor: pointer; font-size: 1em; font-weight: 600; transition: background 0.2s;
         }
+        .action-btn:hover:not(:disabled) { background: var(--brigade-dark-red); }
+        .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .btn-secondary { background: #718096; }
+        .btn-secondary:hover { background: #4a5568; }
 
-        .action-btn:hover {
-            background: var(--brigade-dark-red);
-        }
+        .hide { display: none !important; }
 
-        .btn-secondary {
-            background: #718096;
-            box-shadow: 0 4px 6px rgba(113, 128, 150, 0.3);
-        }
-
-        .btn-secondary:hover {
-            background: #4a5568;
-        }
-
-        .hide {
-            display: none !important;
-        }
-
-        #score-container {
-            text-align: center;
-            padding: 20px 0;
-        }
-
-        .score-icon {
-            font-size: 5em;
-            margin-bottom: 10px;
-        }
-
-        #score-container h3 {
-            font-size: 2em;
-            color: var(--text-main);
-            margin-bottom: 10px;
-        }
-
-        #score-container p {
-            font-size: 1.2em;
-            color: var(--text-light);
-            margin-bottom: 30px;
-        }
-
-        .score-highlight {
-            color: var(--brigade-red);
-            font-weight: 800;
-            font-size: 1.5em;
-        }
+        #score-container { text-align: center; padding: 20px 0; }
+        .score-icon { font-size: 5em; margin-bottom: 10px; }
+        .score-highlight { color: var(--brigade-red); font-weight: 800; font-size: 1.5em; }
     </style>
 </head>
 <body>
 
 <div class="app-container">
     <div class="header" id="main-header">
-        <h2>🏥 App Brigada</h2>
-        <div class="header-subtitle" id="module-subtitle">Selecione um módulo para iniciar</div>
-        
-        <button id="back-to-menu-btn" class="btn-back hide" onclick="returnToMenu()">⬅️ Voltar aos Módulos</button>
-
-        <div class="progress-bar-container hide" id="progress-container">
-            <div class="progress-bar-fill" id="progress-fill"></div>
-        </div>
+        <h2>🏥 App Brigada PRO</h2>
+        <div class="header-subtitle" id="module-subtitle">Nível de Dificuldade: Alto</div>
+        <button id="back-to-menu-btn" class="btn-back hide" onclick="returnToMenu()">⬅️ Abandonar Módulo</button>
     </div>
 
     <div id="menu-container">
         <div class="menu-grid">
             <div class="module-card" onclick="startModule('primeirosSocorros', 'Primeiros Socorros')">
-                <div class="module-icon">🚑</div>
-                <div class="module-title">Primeiros Socorros</div>
+                <div class="module-icon">🚑</div><div class="module-title">Primeiros Socorros</div>
             </div>
             <div class="module-card" onclick="startModule('incendio', 'Prevenção a Incêndio')">
-                <div class="module-icon">🔥</div>
-                <div class="module-title">Incêndio</div>
+                <div class="module-icon">🔥</div><div class="module-title">Incêndio</div>
             </div>
             <div class="module-card" onclick="startModule('evacuacao', 'Abandono de Área')">
-                <div class="module-icon">🏃‍♂️</div>
-                <div class="module-title">Evacuação</div>
+                <div class="module-icon">🏃‍♂️</div><div class="module-title">Evacuação</div>
             </div>
             <div class="module-card" onclick="startModule('quimicos', 'Contenção Química')">
-                <div class="module-icon">🧪</div>
-                <div class="module-title">Químicos</div>
+                <div class="module-icon">🧪</div><div class="module-title">Químicos</div>
             </div>
         </div>
     </div>
     
     <div id="question-container" class="hide">
+        <div class="progress-text" id="progress-text">Questão 1 de 10</div>
+        <div class="timer-bar-container"><div class="timer-bar-fill" id="timer-fill"></div></div>
+        
         <div class="emoji-container" id="question-emoji">🚨</div>
-        <div id="question" class="question-text">Pergunta vai aqui</div>
-        <div id="answer-buttons">
-            </div>
-        <div class="controls" style="justify-content: flex-end;">
-            <button id="next-btn" class="action-btn hide">Próxima Pergunta ➔</button>
+        <div id="question" class="question-text">Pergunta</div>
+        <div id="question-hint" class="question-hint hide">(Selecione TODAS as corretas)</div>
+        
+        <div id="answer-buttons"></div>
+        <div class="controls">
+            <button id="confirm-btn" class="action-btn" disabled>Confirmar Resposta</button>
         </div>
     </div>
 
     <div id="score-container" class="hide">
         <div class="score-icon" id="final-emoji">🏆</div>
-        <h3 id="score-title">Módulo Concluído!</h3>
-        <p>Seu resultado oficial:<br><span class="score-highlight" id="score"></span> de <span class="score-highlight" id="total-questions"></span> acertos.</p>
+        <h3>Simulado Concluído!</h3>
+        <p>Seu resultado sob pressão:<br><span class="score-highlight" id="score"></span> de <span class="score-highlight" id="total-questions"></span> acertos.</p>
         <div class="controls" style="justify-content: center; gap: 15px; flex-wrap: wrap;">
             <button class="action-btn btn-secondary" onclick="returnToMenu()">🏠 Voltar ao Menu</button>
-            <button class="action-btn" id="restart-btn">🔄 Refazer Módulo</button>
+            <button class="action-btn" id="restart-btn">🔄 Tentar Novamente</button>
         </div>
     </div>
 </div>
 
 <script>
-    // Banco de Dados das Questões por Categoria
+    // Banco de Dados com Novas Questões de Múltipla Escolha (Checkbox)
     const quizData = {
         primeirosSocorros: [
-            { emoji: "🚧", question: "Ao chegar na cena de um acidente, qual é a PRIMEIRA ação?", answers: [{ text: "Checar o pulso da vítima.", correct: false }, { text: "Garantir a segurança do local.", correct: true }, { text: "Iniciar a RCP.", correct: false }, { text: "Remover a vítima do local imediatamente.", correct: false }] },
-            { emoji: "🚑", question: "Qual o número do SAMU e dos Bombeiros, respectivamente?", answers: [{ text: "190 e 193", correct: false }, { text: "192 e 199", correct: false }, { text: "192 e 193", correct: true }, { text: "193 e 192", correct: false }] },
-            { emoji: "🩸", question: "No protocolo XABCDE, o que significa o 'X'?", answers: [{ text: "Hemorragia Exsanguinante (conter sangramentos massivos).", correct: true }, { text: "Exposição da vítima ao frio.", correct: false }, { text: "Raio-X de fraturas.", correct: false }, { text: "Extração veicular.", correct: false }] },
-            { emoji: "🫀", question: "Qual a frequência e profundidade correta da RCP no adulto?", answers: [{ text: "60 a 80/min, 3 a 4 cm.", correct: false }, { text: "100 a 120/min, 5 a 6 cm.", correct: true }, { text: "80 a 100/min, o mais profundo possível.", correct: false }, { text: "120 a 140/min, 2 cm.", correct: false }] },
-            { emoji: "🧠", question: "Em caso de convulsão, o que NÃO se deve fazer?", answers: [{ text: "Proteger a cabeça.", correct: false }, { text: "Afastar objetos cortantes.", correct: false }, { text: "Segurar os membros e puxar a língua.", correct: true }, { text: "Aguardar a convulsão passar para virar a vítima de lado.", correct: false }] },
-            { emoji: "🫢", question: "Vítima com engasgo total (não tosse, não fala). Qual a manobra?", answers: [{ text: "Dar tapas nas costas com ela deitada.", correct: false }, { text: "Manobra de Heimlich (compressões abdominais).", correct: true }, { text: "Oferecer água.", correct: false }, { text: "Fazer massagem cardíaca.", correct: false }] },
-            { emoji: "🗣️", question: "Qual escala rápida usamos para suspeita de AVC?", answers: [{ text: "Escala de Glasgow.", correct: false }, { text: "Escala SAMU (Sorria, Abrace, Música, Urgência).", correct: true }, { text: "XABCDE.", correct: false }, { text: "Regra dos 9%.", correct: false }] },
-            { emoji: "🔥", question: "Para queimadura de 2º grau (com bolhas), deve-se:", answers: [{ text: "Estourar as bolhas e passar pomada.", correct: false }, { text: "Colocar gelo direto na ferida.", correct: false }, { text: "Passar pasta de dente.", correct: false }, { text: "Lavar apenas com água corrente fria/ambiente.", correct: true }] },
-            { emoji: "😵", question: "Colega desmaiou (síncope) e respira normalmente. O que fazer?", answers: [{ text: "Jogar água no rosto.", correct: false }, { text: "Dar água com açúcar.", correct: false }, { text: "Deitá-lo de costas e elevar as pernas.", correct: true }, { text: "Colocá-lo sentado.", correct: false }] },
-            { emoji: "🦴", question: "Regra geral para imobilização de fratura:", answers: [{ text: "Colocar o osso no lugar antes.", correct: false }, { text: "Imobilizar na posição em que está, englobando juntas acima e abaixo.", correct: true }, { text: "Movimentar o membro para testar a dor.", correct: false }, { text: "Imobilizar apenas o local exato da fratura.", correct: false }] }
+            { type: "multiple", emoji: "🩸", question: "Quais dos itens abaixo FAZEM PARTE da avaliação primária (XABCDE)?", answers: [{ text: "Controle de Hemorragias (X)", correct: true }, { text: "Controle de Glicemia (G)", correct: false }, { text: "Vias Aéreas e Cervical (A)", correct: true }, { text: "Verificar Temperatura do corpo (T)", correct: false }, { text: "Circulação e Perfusão (C)", correct: true }] },
+            { type: "single", emoji: "🚧", question: "Ao chegar na cena de um acidente, qual é a PRIMEIRA ação?", answers: [{ text: "Checar o pulso da vítima.", correct: false }, { text: "Garantir a segurança do local.", correct: true }, { text: "Iniciar a RCP.", correct: false }, { text: "Remover a vítima do local imediatamente.", correct: false }] },
+            { type: "single", emoji: "🚑", question: "Qual o número do SAMU e dos Bombeiros, respectivamente?", answers: [{ text: "190 e 193", correct: false }, { text: "192 e 199", correct: false }, { text: "192 e 193", correct: true }, { text: "193 e 192", correct: false }] },
+            { type: "single", emoji: "🫀", question: "Qual a frequência e profundidade correta da RCP no adulto?", answers: [{ text: "60 a 80/min, 3 a 4 cm.", correct: false }, { text: "100 a 120/min, 5 a 6 cm.", correct: true }, { text: "80 a 100/min, o mais profundo possível.", correct: false }, { text: "120 a 140/min, 2 cm.", correct: false }] },
+            { type: "multiple", emoji: "🧠", question: "Em caso de convulsão, quais são as atitudes CORRETAS?", answers: [{ text: "Proteger a cabeça com algo macio.", correct: true }, { text: "Afastar objetos cortantes de perto.", correct: true }, { text: "Segurar os braços da vítima.", correct: false }, { text: "Puxar a língua para não enrolar.", correct: false }] },
+            { type: "single", emoji: "🫢", question: "Vítima com engasgo total (não tosse, não fala). Qual a manobra?", answers: [{ text: "Dar tapas nas costas com ela deitada.", correct: false }, { text: "Manobra de Heimlich (compressões abdominais).", correct: true }, { text: "Oferecer água.", correct: false }, { text: "Fazer massagem cardíaca.", correct: false }] },
+            { type: "single", emoji: "🗣️", question: "Qual escala rápida usamos para suspeita de AVC?", answers: [{ text: "Escala de Glasgow.", correct: false }, { text: "Escala SAMU (Sorria, Abrace, Música, Urgência).", correct: true }, { text: "XABCDE.", correct: false }, { text: "Regra dos 9%.", correct: false }] },
+            { type: "single", emoji: "🔥", question: "Para queimadura de 2º grau (com bolhas), deve-se:", answers: [{ text: "Estourar as bolhas e passar pomada.", correct: false }, { text: "Colocar gelo direto na ferida.", correct: false }, { text: "Passar pasta de dente.", correct: false }, { text: "Lavar apenas com água corrente fria/ambiente.", correct: true }] },
+            { type: "single", emoji: "😵", question: "Colega desmaiou (síncope) e respira normalmente. O que fazer?", answers: [{ text: "Jogar água no rosto.", correct: false }, { text: "Dar água com açúcar.", correct: false }, { text: "Deitá-lo de costas e elevar as pernas.", correct: true }, { text: "Colocá-lo sentado.", correct: false }] },
+            { type: "single", emoji: "🦴", question: "Regra geral para imobilização de fratura:", answers: [{ text: "Colocar o osso no lugar antes.", correct: false }, { text: "Imobilizar na posição em que está, englobando juntas.", correct: true }, { text: "Movimentar o membro para testar a dor.", correct: false }, { text: "Imobilizar apenas o local exato da fratura.", correct: false }] }
         ],
         incendio: [
-            { emoji: "🔺", question: "Quais são os três elementos do Triângulo do Fogo?", answers: [{ text: "Calor, Combustível e Comburente (Oxigênio).", correct: true }, { text: "Madeira, Fumaça e Fogo.", correct: false }, { text: "Calor, Água e Oxigênio.", correct: false }, { text: "Combustível, Faísca e Gás.", correct: false }] },
-            { emoji: "📄", question: "Um incêndio em materiais sólidos (papel, madeira, tecido) é de qual classe?", answers: [{ text: "Classe A", correct: true }, { text: "Classe B", correct: false }, { text: "Classe C", correct: false }, { text: "Classe D", correct: false }] },
-            { emoji: "🛢️", question: "Fogo em líquidos inflamáveis (gasolina, álcool) pertence à Classe B. Qual extintor NÃO usar?", answers: [{ text: "Pó Químico Seco (PQS)", correct: false }, { text: "Gás Carbônico (CO2)", correct: false }, { text: "Água Pressurizada", correct: true }, { text: "Espuma Mecânica", correct: false }] },
-            { emoji: "⚡", question: "Qual o extintor mais indicado para um princípio de incêndio em um painel elétrico energizado (Classe C)?", answers: [{ text: "Água", correct: false }, { text: "CO2 (Gás Carbônico)", correct: true }, { text: "Espuma", correct: false }, { text: "Areia úmida", correct: false }] },
-            { emoji: "🧯", question: "Ao utilizar um extintor, para onde você deve apontar o jato?", answers: [{ text: "Para o topo das chamas.", correct: false }, { text: "Para a base do fogo.", correct: true }, { text: "Para o centro da fumaça.", correct: false }, { text: "Para cima, fazendo chover sobre o fogo.", correct: false }] },
-            { emoji: "🔔", question: "Ao notar um princípio de incêndio que você não consegue controlar, qual a PRIMEIRA ação?", answers: [{ text: "Tentar apagar com baldes de água.", correct: false }, { text: "Acionar o alarme de incêndio e evacuar.", correct: true }, { text: "Ligar para a família.", correct: false }, { text: "Procurar a chave do elevador.", correct: false }] },
-            { emoji: "🌫️", question: "Se você precisar passar por uma rota de fuga com muita fumaça, como deve se deslocar?", answers: [{ text: "Correndo o mais rápido possível.", correct: false }, { text: "Andando agachado ou rastejando (o ar limpo fica embaixo).", correct: true }, { text: "Com as mãos para cima tateando o teto.", correct: false }, { text: "Prendendo a respiração em pé.", correct: false }] },
-            { emoji: "💨", question: "O extintor de CO2 apaga o fogo principalmente por qual método?", answers: [{ text: "Resfriamento extremo apenas.", correct: false }, { text: "Retirada do material combustível.", correct: false }, { text: "Abafamento (retira o oxigênio) e leve resfriamento.", correct: true }, { text: "Quebra da reação em cadeia.", correct: false }] },
-            { emoji: "🍳", question: "Incêndio Classe K refere-se a quê?", answers: [{ text: "Equipamentos de raio-X.", correct: false }, { text: "Óleos e gorduras em cozinhas industriais.", correct: true }, { text: "Metais pirofóricos (magnésio, lítio).", correct: false }, { text: "Gases industriais sob pressão.", correct: false }] },
-            { emoji: "🌡️", question: "A temperatura mínima em que um combustível desprende gases suficientes para inflamar com uma fonte de calor, mas não mantém a chama, é o:", answers: [{ text: "Ponto de Fulgor", correct: true }, { text: "Ponto de Combustão", correct: false }, { text: "Ponto de Ignição", correct: false }, { text: "Ponto de Fervura", correct: false }] }
+            { type: "multiple", emoji: "🔺", question: "Quais itens compõem o Triângulo do Fogo?", answers: [{ text: "Calor", correct: true }, { text: "Combustível", correct: true }, { text: "Nitrogênio", correct: false }, { text: "Comburente (Oxigênio)", correct: true }] },
+            { type: "single", emoji: "📄", question: "Incêndio em materiais sólidos (papel, madeira, tecido) é de qual classe?", answers: [{ text: "Classe A", correct: true }, { text: "Classe B", correct: false }, { text: "Classe C", correct: false }, { text: "Classe D", correct: false }] },
+            { type: "single", emoji: "🛢️", question: "Fogo em líquidos inflamáveis (Classe B). Qual extintor NÃO usar?", answers: [{ text: "Pó Químico Seco (PQS)", correct: false }, { text: "Gás Carbônico (CO2)", correct: false }, { text: "Água Pressurizada", correct: true }, { text: "Espuma Mecânica", correct: false }] },
+            { type: "single", emoji: "⚡", question: "Qual o extintor mais indicado para painel elétrico energizado (Classe C)?", answers: [{ text: "Água", correct: false }, { text: "CO2 (Gás Carbônico)", correct: true }, { text: "Espuma", correct: false }, { text: "Areia úmida", correct: false }] },
+            { type: "single", emoji: "🧯", question: "Ao utilizar um extintor, para onde você deve apontar o jato?", answers: [{ text: "Para o topo das chamas.", correct: false }, { text: "Para a base do fogo.", correct: true }, { text: "Para o centro da fumaça.", correct: false }, { text: "Para cima.", correct: false }] },
+            { type: "single", emoji: "🔔", question: "Princípio de incêndio incontrolável. Qual a PRIMEIRA ação?", answers: [{ text: "Apagar com baldes.", correct: false }, { text: "Acionar o alarme e evacuar.", correct: true }, { text: "Ligar para a família.", correct: false }, { text: "Procurar elevador.", correct: false }] },
+            { type: "single", emoji: "🌫️", question: "Rota de fuga com muita fumaça, como se deslocar?", answers: [{ text: "Correndo.", correct: false }, { text: "Andando agachado ou rastejando.", correct: true }, { text: "Tateando o teto.", correct: false }, { text: "Prendendo a respiração em pé.", correct: false }] },
+            { type: "single", emoji: "💨", question: "O extintor de CO2 apaga o fogo principalmente por qual método?", answers: [{ text: "Resfriamento extremo.", correct: false }, { text: "Retirada do combustível.", correct: false }, { text: "Abafamento (retira o oxigênio).", correct: true }, { text: "Reação em cadeia.", correct: false }] },
+            { type: "single", emoji: "🍳", question: "Incêndio Classe K refere-se a quê?", answers: [{ text: "Equipamentos de raio-X.", correct: false }, { text: "Óleos e gorduras em cozinhas.", correct: true }, { text: "Metais pirofóricos.", correct: false }, { text: "Gases industriais.", correct: false }] },
+            { type: "multiple", emoji: "🛑", question: "Quais extintores NUNCA devem ser usados em incêndio elétrico (Classe C)?", answers: [{ text: "Água Pressurizada", correct: true }, { text: "Espuma Mecânica", correct: true }, { text: "Pó Químico (PQS)", correct: false }, { text: "CO2", correct: false }] }
         ],
         evacuacao: [
-            { emoji: "🚨", question: "Ao ouvir o alarme de emergência tocando de forma contínua, você deve:", answers: [{ text: "Terminar o e-mail que está escrevendo e descer.", correct: false }, { text: "Interromper suas atividades imediatamente e iniciar o abandono.", correct: true }, { text: "Aguardar alguém confirmar se é fogo mesmo.", correct: false }, { text: "Esconder-se embaixo da mesa.", correct: false }] },
-            { emoji: "🛗", question: "Durante a evacuação de um prédio em chamas, sobre o uso de elevadores:", answers: [{ text: "Podem ser usados se o fogo for em andar alto.", correct: false }, { text: "Devem ser usados apenas por gestantes e idosos.", correct: false }, { text: "NUNCA devem ser utilizados. Use as escadas.", correct: true }, { text: "Podem ser usados apenas para descer.", correct: false }] },
-            { emoji: "🚶‍♂️", question: "Qual o comportamento correto ao descer as escadas de emergência?", answers: [{ text: "Correr para sair rápido.", correct: false }, { text: "Descer com calma, em fila, utilizando o corrimão.", correct: true }, { text: "Empurrar quem estiver devagar na frente.", correct: false }, { text: "Tirar fotos para registrar o momento.", correct: false }] },
-            { emoji: "📍", question: "Após sair do prédio, para onde os funcionários devem ir?", answers: [{ text: "Para casa ou padaria mais próxima.", correct: false }, { text: "Ficar na porta do prédio assistindo.", correct: false }, { text: "Para o Ponto de Encontro determinado previamente.", correct: true }, { text: "Para a garagem pegar os carros.", correct: false }] },
-            { emoji: "🎒", question: "O alarme tocou e sua mochila está pesada no armário do outro lado da sala. Você deve:", answers: [{ text: "Ir pegar a mochila correndo.", correct: false }, { text: "Deixar seus pertences e sair apenas com o que está no corpo.", correct: true }, { text: "Pedir para alguém pegar para você.", correct: false }, { text: "Pegar apenas o notebook.", correct: false }] },
-            { emoji: "🚪", question: "Ao encontrar uma porta fechada durante a fuga, antes de abri-la você deve:", answers: [{ text: "Chutar a porta para abrir rápido.", correct: false }, { text: "Tocar a maçaneta ou a porta com as costas da mão para sentir se há calor.", correct: true }, { text: "Abrir de uma vez para ganhar tempo.", correct: false }, { text: "Trancar a porta para o fogo não passar.", correct: false }] },
-            { emoji: "👥", question: "Se você estiver acompanhado de um visitante no momento do alarme:", answers: [{ text: "Peça para ele esperar na sala.", correct: false }, { text: "Deixe-o e vá para sua brigada.", correct: false }, { text: "Você é responsável por orientá-lo e acompanhá-lo até o Ponto de Encontro.", correct: true }, { text: "Dê um mapa para ele se virar.", correct: false }] },
-            { emoji: "🛑", question: "Quando é permitido retornar ao prédio evacuado?", answers: [{ text: "Assim que o alarme parar de tocar.", correct: false }, { text: "Apenas quando o Líder de Abandono ou Corpo de Bombeiros autorizar.", correct: true }, { text: "Quando você perceber que não há mais fumaça.", correct: false }, { text: "Depois de 15 minutos cronometrados.", correct: false }] },
-            { emoji: "🚧", question: "Se a rota de fuga principal estiver bloqueada por fogo ou fumaça:", answers: [{ text: "Tente atravessar correndo e prendendo a respiração.", correct: false }, { text: "Busque uma rota alternativa segura ou confine-se em local seguro vedando frestas.", correct: true }, { text: "Pule a janela imediatamente.", correct: false }, { text: "Grite por socorro e espere parado.", correct: false }] },
-            { emoji: "📋", question: "No Ponto de Encontro, qual a principal tarefa do Líder de Abandono/Brigadista?", answers: [{ text: "Dar uma bronca em quem demorou.", correct: false }, { text: "Fazer a contagem dos funcionários para garantir que ninguém ficou no prédio.", correct: true }, { text: "Distribuir água.", correct: false }, { text: "Gravar um relatório no celular.", correct: false }] }
+            { type: "multiple", emoji: "🚫", question: "Quais atitudes são PROIBIDAS durante o abandono de área?", answers: [{ text: "Usar o elevador.", correct: true }, { text: "Retornar para pegar bolsas e mochilas.", correct: true }, { text: "Descer as escadas em fila.", correct: false }, { text: "Correr e empurrar.", correct: true }] },
+            { type: "single", emoji: "🚨", question: "Ao ouvir o alarme de emergência tocando continuamente:", answers: [{ text: "Terminar o e-mail.", correct: false }, { text: "Interromper atividades e iniciar o abandono.", correct: true }, { text: "Aguardar confirmação visual do fogo.", correct: false }, { text: "Esconder-se.", correct: false }] },
+            { type: "single", emoji: "🚶‍♂️", question: "Comportamento nas escadas de emergência:", answers: [{ text: "Correr.", correct: false }, { text: "Descer com calma, em fila, pelo corrimão.", correct: true }, { text: "Empurrar os lentos.", correct: false }, { text: "Tirar fotos.", correct: false }] },
+            { type: "single", emoji: "📍", question: "Após sair do prédio, vá para:", answers: [{ text: "Casa.", correct: false }, { text: "A porta do prédio.", correct: false }, { text: "O Ponto de Encontro pré-determinado.", correct: true }, { text: "A garagem.", correct: false }] },
+            { type: "single", emoji: "🚪", question: "Ao encontrar porta fechada na rota, antes de abrir:", answers: [{ text: "Chute para abrir.", correct: false }, { text: "Toque com as costas da mão para sentir calor.", correct: true }, { text: "Abra de uma vez.", correct: false }, { text: "Tranque a porta.", correct: false }] },
+            { type: "multiple", emoji: "👥", question: "Se você estiver com um visitante na hora do alarme:", answers: [{ text: "Você é responsável por ele.", correct: true }, { text: "Mande-o esperar.", correct: false }, { text: "Leve-o junto até o Ponto de Encontro.", correct: true }, { text: "Dê um mapa a ele.", correct: false }] },
+            { type: "single", emoji: "🛑", question: "Quando retornar ao prédio?", answers: [{ text: "Quando o alarme parar.", correct: false }, { text: "Apenas sob autorização do Líder ou Bombeiros.", correct: true }, { text: "Quando não houver fumaça.", correct: false }, { text: "Após 15 min.", correct: false }] },
+            { type: "single", emoji: "🚧", question: "Se a rota principal estiver bloqueada por fogo:", answers: [{ text: "Atravesse correndo.", correct: false }, { text: "Busque rota alternativa ou confine-se vedando frestas.", correct: true }, { text: "Pule a janela.", correct: false }, { text: "Grite e espere.", correct: false }] },
+            { type: "single", emoji: "📋", question: "No Ponto de Encontro, qual a principal tarefa da Brigada?", answers: [{ text: "Dar bronca.", correct: false }, { text: "Contagem dos funcionários.", correct: true }, { text: "Distribuir água.", correct: false }, { text: "Gravar vídeo.", correct: false }] },
+            { type: "single", emoji: "🛗", question: "O uso de elevadores no incêndio:", answers: [{ text: "Permitido em andar alto.", correct: false }, { text: "Para gestantes apenas.", correct: false }, { text: "NUNCA devem ser utilizados.", correct: true }, { text: "Só para descer.", correct: false }] }
         ],
         quimicos: [
-            { emoji: "📄", question: "Qual documento obrigatório fornece informações essenciais sobre riscos, manuseio e primeiros socorros de um produto químico?", answers: [{ text: "Manual do RH", correct: false }, { text: "FISPQ (Ficha de Informação de Segurança de Produtos Químicos) / FDS.", correct: true }, { text: "Nota Fiscal do produto.", correct: false }, { text: "Atestado de Saúde Ocupacional.", correct: false }] },
-            { emoji: "⚠️", question: "Você encontra um tambor tombado vazando um líquido não identificado. A primeira atitude é:", answers: [{ text: "Tentar levantar o tambor com as mãos limpas.", correct: false }, { text: "Jogar água por cima para diluir.", correct: false }, { text: "Isolar a área, não tocar no produto e acionar a equipe de emergência.", correct: true }, { text: "Cheirar o produto para tentar descobrir o que é.", correct: false }] },
-            { emoji: "🥽", question: "Para contenção e limpeza de derramamento químico, o que é INEGOCIÁVEL?", answers: [{ text: "Fazer a limpeza sozinho em menos de 5 minutos.", correct: false }, { text: "O uso correto e completo dos EPIs (luvas, óculos, máscaras, etc) descritos na FISPQ.", correct: true }, { text: "Usar o esfregão comum da faxina.", correct: false }, { text: "Deixar o produto secar naturalmente.", correct: false }] },
-            { emoji: "👁️", question: "Se um colega sofrer respingo de produto químico nos olhos, o procedimento imediato é:", answers: [{ text: "Esfregar os olhos com um pano limpo.", correct: false }, { text: "Pingar colírio anestésico imediatamente.", correct: false }, { text: "Lavar abundantemente no lava-olhos de emergência por cerca de 15 a 20 minutos.", correct: true }, { text: "Tapar os olhos com gaze e esperar o médico.", correct: false }] },
-            { emoji: "🧽", question: "Para conter um derramamento no chão e evitar que se espalhe, devemos utilizar:", answers: [{ text: "Água sob pressão.", correct: false }, { text: "Rodinhos comuns de borracha.", correct: false }, { text: "Kits de mitigação com barreiras de contenção (cordões absorventes), mantas ou areia/terra.", correct: true }, { text: "Panos de prato de algodão.", correct: false }] },
-            { emoji: "🧪", question: "Para neutralizar um derramamento de ácido no chão, posso misturar um produto alcalino de limpeza que achei no armário?", answers: [{ text: "Sim, isso neutraliza a base rapidamente.", correct: false }, { text: "Nunca. Misturar produtos não orientados pode gerar reações exotérmicas ou gases tóxicos.", correct: true }, { text: "Sim, se a quantidade for pequena.", correct: false }, { text: "Apenas se misturar com água quente junto.", correct: false }] },
-            { emoji: "🌬️", question: "Em caso de vazamento de gás tóxico e uma pessoa inalar o gás, o que fazer?", answers: [{ text: "Fazer boca-a-boca no meio do vazamento.", correct: false }, { text: "Oferecer leite para cortar o efeito do veneno.", correct: false }, { text: "Remover a vítima rapidamente (usando máscara adequada) para uma área externa e ventilada.", correct: true }, { text: "Deixá-la deitada no local até o resgate chegar.", correct: false }] },
-            { emoji: "🗑️", question: "Após a limpeza de um derramamento químico, o que fazer com os materiais absorventes contaminados?", answers: [{ text: "Jogar no lixo comum de orgânicos.", correct: false }, { text: "Lavar na pia e usar novamente.", correct: false }, { text: "Acondicionar em sacos/tambores específicos para lixo químico perigoso e descartar conforme norma.", correct: true }, { text: "Enterrar no jardim da empresa.", correct: false }] },
-            { emoji: "🚿", question: "Se uma grande quantidade de produto químico corrosivo cair na roupa e no corpo do trabalhador:", answers: [{ text: "Ele deve correr para o chuveiro de emergência e remover a roupa contaminada embaixo d'água.", correct: true }, { text: "Limpar o corpo com uma toalha seca e ir para casa.", correct: false }, { text: "Passar álcool no corpo para diluir o ácido.", correct: false }, { text: "Tirar a roupa devagar na sala médica e não molhar.", correct: false }] },
-            { emoji: "🕳️", question: "Na contenção física inicial de um derramamento, nossa prioridade é evitar que o líquido atinja:", answers: [{ text: "O teto.", correct: false }, { text: "As portas corta-fogo.", correct: false }, { text: "Ralos, bueiros, canaletas e cursos d'água, prevenindo desastre ambiental.", correct: true }, { text: "Os extintores de incêndio.", correct: false }] }
+            { type: "multiple", emoji: "🥽", question: "Quais EPIs e equipamentos são cruciais na contenção química?", answers: [{ text: "Óculos e Luvas adequadas da FISPQ", correct: true }, { text: "Kits de Mitigação (cordões absorventes)", correct: true }, { text: "Rodinho e Pano de chão de tecido", correct: false }, { text: "Máscara respiratória apropriada", correct: true }] },
+            { type: "single", emoji: "📄", question: "Documento com riscos, manuseio e primeiros socorros químicos:", answers: [{ text: "Manual do RH", correct: false }, { text: "FISPQ / FDS.", correct: true }, { text: "Nota Fiscal.", correct: false }, { text: "ASO.", correct: false }] },
+            { type: "single", emoji: "⚠️", question: "Tambor vazando líquido não identificado. Primeira atitude:", answers: [{ text: "Levantar o tambor.", correct: false }, { text: "Jogar água.", correct: false }, { text: "Isolar área e acionar emergência.", correct: true }, { text: "Cheirar o produto.", correct: false }] },
+            { type: "single", emoji: "👁️", question: "Respingo químico nos olhos:", answers: [{ text: "Esfregar com pano.", correct: false }, { text: "Colírio anestésico.", correct: false }, { text: "Lavar no lava-olhos por 15-20 min.", correct: true }, { text: "Tapar com gaze.", correct: false }] },
+            { type: "multiple", emoji: "🕳️", question: "Na contenção física inicial, deve-se evitar que o líquido atinja:", answers: [{ text: "Ralos e bueiros", correct: true }, { text: "Canaletas e cursos d'água", correct: true }, { text: "Extintores", correct: false }, { text: "Teto", correct: false }] },
+            { type: "single", emoji: "🧪", question: "Neutralizar ácido misturando com base de limpeza do armário:", answers: [{ text: "Sim, rapidamente.", correct: false }, { text: "Nunca. Pode gerar gases tóxicos/explosão.", correct: true }, { text: "Sim, se pouco.", correct: false }, { text: "Com água quente.", correct: false }] },
+            { type: "single", emoji: "🌬️", question: "Colega inalou gás tóxico:", answers: [{ text: "Boca-a-boca no local.", correct: false }, { text: "Dar leite.", correct: false }, { text: "Remover a vítima (usando máscara) para área ventilada.", correct: true }, { text: "Deixar deitada no local.", correct: false }] },
+            { type: "single", emoji: "🗑️", question: "Materiais absorventes contaminados após limpeza:", answers: [{ text: "Lixo comum.", correct: false }, { text: "Lavar e reutilizar.", correct: false }, { text: "Sacos/tambores para lixo perigoso.", correct: true }, { text: "Enterrar.", correct: false }] },
+            { type: "single", emoji: "🚿", question: "Produto corrosivo caiu na roupa e corpo:", answers: [{ text: "Chuveiro de emergência e remover roupa na água.", correct: true }, { text: "Limpar com toalha.", correct: false }, { text: "Passar álcool.", correct: false }, { text: "Tirar roupa seco.", correct: false }] },
+            { type: "single", emoji: "🧽", question: "Para conter derramamento, usamos:", answers: [{ text: "Água sob pressão.", correct: false }, { text: "Rodinho comum.", correct: false }, { text: "Barreiras de contenção/areia.", correct: true }, { text: "Panos de algodão.", correct: false }] }
         ]
     };
 
-    // Variáveis Globais de Estado
+    // Variáveis
     let currentQuestions = [];
     let currentCategoryKey = "";
     let currentCategoryName = "";
     let currentQuestionIndex = 0;
     let score = 0;
+    
+    // Timer Variables
+    let timerInterval;
+    const maxTime = 20; // 20 segundos por questão
+    let currentTime = maxTime;
 
-    // Elementos da Interface
     const menuContainer = document.getElementById('menu-container');
     const questionContainerElement = document.getElementById('question-container');
     const scoreContainer = document.getElementById('score-container');
-    const progressContainer = document.getElementById('progress-container');
-    const moduleSubtitle = document.getElementById('module-subtitle');
     const backButton = document.getElementById('back-to-menu-btn');
     
     const questionElement = document.getElementById('question');
+    const questionHint = document.getElementById('question-hint');
     const emojiElement = document.getElementById('question-emoji');
     const answerButtonsElement = document.getElementById('answer-buttons');
-    const nextButton = document.getElementById('next-btn');
-    const progressFill = document.getElementById('progress-fill');
+    const confirmBtn = document.getElementById('confirm-btn');
+    const progressText = document.getElementById('progress-text');
+    const timerFill = document.getElementById('timer-fill');
     
     const scoreElement = document.getElementById('score');
     const totalQuestionsElement = document.getElementById('total-questions');
     const finalEmoji = document.getElementById('final-emoji');
     const restartBtn = document.getElementById('restart-btn');
 
-    // Navegação de Próxima Pergunta
-    nextButton.addEventListener('click', () => {
-        currentQuestionIndex++;
-        setNextQuestion();
-    });
+    // Funções Auxiliares: Embaralhar Arrays (Randomização)
+    function shuffleArray(array) {
+        let newArray = [...array];
+        for (let i = newArray.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+        }
+        return newArray;
+    }
 
-    // Função para Iniciar o Módulo Escolhido
+    // Iniciar Módulo
     function startModule(categoryKey, categoryName) {
         currentCategoryKey = categoryKey;
         currentCategoryName = categoryName;
-        currentQuestions = quizData[categoryKey];
         
-        moduleSubtitle.innerText = `Módulo: ${categoryName}`;
+        // Embaralha as perguntas do módulo
+        currentQuestions = shuffleArray(quizData[categoryKey]);
         
-        // Esconder Menu e Mostrar Quiz com botão Voltar
+        document.getElementById('module-subtitle').innerText = `Módulo: ${categoryName}`;
+        
         menuContainer.classList.add('hide');
         scoreContainer.classList.add('hide');
-        progressContainer.classList.remove('hide');
         questionContainerElement.classList.remove('hide');
         backButton.classList.remove('hide');
         
-        // Resetar variáveis
         currentQuestionIndex = 0;
         score = 0;
         setNextQuestion();
     }
 
-    // Voltar ao Menu Principal
     function returnToMenu() {
-        // Ocultar elementos do quiz
+        clearInterval(timerInterval);
         scoreContainer.classList.add('hide');
         questionContainerElement.classList.add('hide');
-        progressContainer.classList.add('hide');
         backButton.classList.add('hide');
-        
-        // Mostrar menu
         menuContainer.classList.remove('hide');
-        moduleSubtitle.innerText = "Selecione um módulo para iniciar";
+        document.getElementById('module-subtitle').innerText = "Nível de Dificuldade: Alto";
     }
 
-    // Ação do Botão Refazer
     restartBtn.addEventListener('click', () => {
         startModule(currentCategoryKey, currentCategoryName);
     });
@@ -466,87 +295,136 @@
     // Lógica das Perguntas
     function setNextQuestion() {
         resetState();
-        updateProgressBar();
+        progressText.innerText = `Questão ${currentQuestionIndex + 1} de ${currentQuestions.length}`;
         showQuestion(currentQuestions[currentQuestionIndex]);
+        startTimer();
     }
 
-    function updateProgressBar() {
-        const progressPercentage = ((currentQuestionIndex) / currentQuestions.length) * 100;
-        progressFill.style.width = `${progressPercentage}%`;
+    function startTimer() {
+        currentTime = maxTime;
+        timerFill.style.width = '100%';
+        timerFill.style.backgroundColor = '#38a169'; // verde
+        
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            currentTime -= 0.1;
+            const percentage = (currentTime / maxTime) * 100;
+            timerFill.style.width = `${percentage}%`;
+            
+            if (currentTime <= 5) {
+                timerFill.style.backgroundColor = '#e53e3e'; // Vermelho no final
+            }
+            
+            if (currentTime <= 0) {
+                clearInterval(timerInterval);
+                evaluateAndNext(); // Zerou = Errou. Avança direto.
+            }
+        }, 100);
     }
 
     function showQuestion(question) {
         emojiElement.innerText = question.emoji;
-        
-        emojiElement.style.animation = 'none';
-        emojiElement.offsetHeight; 
-        emojiElement.style.animation = null;
-
         questionElement.innerText = question.question;
-        question.answers.forEach(answer => {
+        
+        // Exibe dica se for múltipla escolha
+        if (question.type === "multiple") {
+            questionHint.classList.remove('hide');
+        } else {
+            questionHint.classList.add('hide');
+        }
+
+        // Embaralha as respostas
+        const shuffledAnswers = shuffleArray(question.answers);
+
+        shuffledAnswers.forEach(answer => {
             const button = document.createElement('button');
             button.innerText = answer.text;
             button.classList.add('btn');
-            if (answer.correct) {
-                button.dataset.correct = answer.correct;
-            }
-            button.addEventListener('click', selectAnswer);
+            button.dataset.correct = answer.correct;
+            button.addEventListener('click', () => selectAnswer(button, question.type));
             answerButtonsElement.appendChild(button);
         });
     }
 
     function resetState() {
-        nextButton.classList.add('hide');
+        confirmBtn.disabled = true;
         while (answerButtonsElement.firstChild) {
             answerButtonsElement.removeChild(answerButtonsElement.firstChild);
         }
     }
 
-    function selectAnswer(e) {
-        const selectedButton = e.target;
-        const correct = selectedButton.dataset.correct === "true";
-        
-        if (correct) {
-            score++;
-        }
-
-        Array.from(answerButtonsElement.children).forEach(button => {
-            setStatusClass(button, button.dataset.correct === "true");
-            button.disabled = true;
-        });
-
-        if (currentQuestions.length > currentQuestionIndex + 1) {
-            nextButton.classList.remove('hide');
+    // Lógica de Seleção (Cega)
+    function selectAnswer(selectedButton, type) {
+        if (type === "single") {
+            Array.from(answerButtonsElement.children).forEach(b => b.classList.remove('selected'));
+            selectedButton.classList.add('selected');
         } else {
-            progressFill.style.width = '100%';
-            // Esconde botão de voltar da tela de resultado para forçar o botão de baixo
-            backButton.classList.add('hide');
-            setTimeout(showScore, 1500);
+            // Múltipla escolha: Toggle
+            selectedButton.classList.toggle('selected');
         }
+        
+        // Habilita o botão Confirmar apenas se algo estiver selecionado
+        const hasSelection = Array.from(answerButtonsElement.children).some(b => b.classList.contains('selected'));
+        confirmBtn.disabled = !hasSelection;
     }
 
-    function setStatusClass(element, correct) {
-        if (correct) {
-            element.classList.add('correct');
+    confirmBtn.addEventListener('click', () => {
+        clearInterval(timerInterval);
+        evaluateAndNext();
+    });
+
+    // Avaliação (Sem mostrar na hora)
+    function evaluateAndNext() {
+        const question = currentQuestions[currentQuestionIndex];
+        const selectedButtons = Array.from(answerButtonsElement.children).filter(b => b.classList.contains('selected'));
+        
+        let isCorrect = false;
+
+        if (question.type === "single") {
+            if (selectedButtons.length === 1 && selectedButtons[0].dataset.correct === "true") {
+                isCorrect = true;
+            }
         } else {
-            element.classList.add('wrong');
+            // Múltipla Escolha: Checar se marcou TODAS as certas e NENHUMA errada
+            const totalCorrectInQuestion = question.answers.filter(a => a.correct).length;
+            let correctSelected = 0;
+            let wrongSelected = 0;
+
+            selectedButtons.forEach(btn => {
+                if (btn.dataset.correct === "true") correctSelected++;
+                else wrongSelected++;
+            });
+
+            if (correctSelected === totalCorrectInQuestion && wrongSelected === 0) {
+                isCorrect = true;
+            }
+        }
+
+        if (isCorrect) score++;
+
+        // Avança imediatamente
+        currentQuestionIndex++;
+        if (currentQuestionIndex < currentQuestions.length) {
+            setNextQuestion();
+        } else {
+            showScore();
         }
     }
 
     function showScore() {
         questionContainerElement.classList.add('hide');
-        progressContainer.classList.add('hide');
         scoreContainer.classList.remove('hide');
+        backButton.classList.add('hide');
         
         scoreElement.innerText = score;
         totalQuestionsElement.innerText = currentQuestions.length;
 
         if (score === currentQuestions.length) {
-            finalEmoji.innerText = "🌟"; 
+            finalEmoji.innerText = "🎖️"; 
         } else if (score >= currentQuestions.length * 0.7) {
             finalEmoji.innerText = "👍"; 
         } else {
-            finalEmoji.innerText = "📚"; 
+            finalEmoji.innerText = "🚨"; 
         }
     }
 </script>
